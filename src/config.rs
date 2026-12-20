@@ -285,12 +285,12 @@ pub struct DashboardConfig {
     /// Default: true.
     pub close_on_jump: Option<bool>,
 
-    /// Custom keys for the agents and worktrees tabs: a single character to
-    /// a shell command. The command runs detached in the path of the selected
-    /// row, which is also in `$WM_WORKTREE_PATH`. A custom key replaces a
-    /// built-in key of the same character.
+    /// Custom keys for the agents and worktrees tabs: a key to a shell
+    /// command. A key is a single character, or `ctrl-<character>`. The
+    /// command runs detached in the path of the selected row, which is also
+    /// in `$WM_WORKTREE_PATH`. A custom key replaces a built-in key.
     #[serde(default)]
-    pub keys: Option<std::collections::BTreeMap<char, String>>,
+    pub keys: Option<std::collections::BTreeMap<String, String>>,
 }
 
 /// Arrangement of the dashboard table and preview.
@@ -4074,9 +4074,11 @@ pub const EXAMPLE_PROJECT_CONFIG: &str = r#"# workmux project configuration
 #   sort_mode: priority
 #   close_on_jump: true
 #   # Custom keys (agents and worktrees tabs): run a shell command detached in
-#   # the selected row's path, which is also in $WM_WORKTREE_PATH.
+#   # the selected row's path, which is also in $WM_WORKTREE_PATH. A key is a
+#   # single character or ctrl-<character>.
 #   keys:
 #     e: nvim-tab.sh "$WM_WORKTREE_PATH"
+#     ctrl-n: new-worktree.sh "$WM_WORKTREE_PATH"
 #   input_exit_key: Esc # Esc or Ctrl+<letter> (a-z)
 
 #-------------------------------------------------------------------------------

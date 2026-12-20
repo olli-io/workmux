@@ -66,6 +66,23 @@ use self::mouse::handle_mouse_event;
 use self::spinner::SPINNER_FRAME_COUNT;
 use self::ui::ui;
 
+/// Name of a key in `dashboard.keys`: "x" for a character, "ctrl-x" for a
+/// character with Ctrl. Other modifiers give no name (shift is in the char).
+fn custom_key_name(key: crossterm::event::KeyEvent) -> Option<String> {
+    use crossterm::event::{KeyCode, KeyModifiers};
+    let KeyCode::Char(c) = key.code else {
+        return None;
+    };
+    let mods = key.modifiers - KeyModifiers::SHIFT;
+    if mods.is_empty() {
+        Some(c.to_string())
+    } else if mods == KeyModifiers::CONTROL {
+        Some(format!("ctrl-{}", c.to_ascii_lowercase()))
+    } else {
+        None
+    }
+}
+
 /// Determine the current keymap context based on app state.
 fn get_context(app: &App) -> Context {
     app.keymap_context()
@@ -616,16 +633,13 @@ fn handle_terminal_event(
 
     // Custom keys from `dashboard.keys` come before the built-in keys.
     if matches!(ctx, Context::DashboardNormal | Context::WorktreeNormal)
-        && let crossterm::event::KeyCode::Char(c) = key.code
-        && !key
-            .modifiers
-            .intersects(crossterm::event::KeyModifiers::CONTROL | crossterm::event::KeyModifiers::ALT | crossterm::event::KeyModifiers::SUPER)
+        && let Some(name) = custom_key_name(key)
         && let Some(command) = app
             .config
             .dashboard
             .keys
             .as_ref()
-            .and_then(|keys| keys.get(&c))
+            .and_then(|keys| keys.get(&name))
             .cloned()
     {
         app.run_custom_key(&command);
