@@ -614,6 +614,24 @@ fn handle_terminal_event(
     // Get current context and map key to action
     let ctx = get_context(app);
 
+    // Custom keys from `dashboard.keys` come before the built-in keys.
+    if matches!(ctx, Context::DashboardNormal | Context::WorktreeNormal)
+        && let crossterm::event::KeyCode::Char(c) = key.code
+        && !key
+            .modifiers
+            .intersects(crossterm::event::KeyModifiers::CONTROL | crossterm::event::KeyModifiers::ALT | crossterm::event::KeyModifiers::SUPER)
+        && let Some(command) = app
+            .config
+            .dashboard
+            .keys
+            .as_ref()
+            .and_then(|keys| keys.get(&c))
+            .cloned()
+    {
+        app.run_custom_key(&command);
+        return;
+    }
+
     // Special case: EnterPatchMode only works in WIP diff view (not branch diff)
     if ctx == Context::DiffNormal
         && let ViewMode::Diff(ref diff) = app.view_mode

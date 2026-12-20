@@ -689,6 +689,48 @@ impl App {
         }
     }
 
+    /// Path of the selected agent (its pane directory) or worktree.
+    fn selected_path(&self) -> Option<PathBuf> {
+        match self.active_tab {
+            DashboardTab::Agents => self
+                .table_state
+                .selected()
+                .and_then(|i| self.agents.get(i))
+                .map(|agent| agent.path.clone()),
+            DashboardTab::Worktrees => self
+                .worktree_table_state
+                .selected()
+                .and_then(|i| self.worktrees.get(i))
+                .map(|wt| wt.path.clone()),
+        }
+    }
+
+    /// Run a `dashboard.keys` command detached in the selected row's path.
+    pub fn run_custom_key(&mut self, command: &str) {
+        let Some(path) = self.selected_path().filter(|p| p.is_dir()) else {
+            self.status_message = Some((
+                "No local path for selected item".to_string(),
+                std::time::Instant::now(),
+            ));
+            return;
+        };
+        let result = std::process::Command::new("sh")
+            .arg("-c")
+            .arg(command)
+            .current_dir(&path)
+            .env("WM_WORKTREE_PATH", &path)
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn();
+        if let Err(e) = result {
+            self.status_message = Some((
+                format!("Failed to run {command}: {e}"),
+                std::time::Instant::now(),
+            ));
+        }
+    }
+
     /// Open the remote servers guide and retire the tip. When no browser
     /// opens, the tip stays and the footer shows the address instead. Does
     /// nothing unless the tip is on screen.

@@ -284,6 +284,13 @@ pub struct DashboardConfig {
     /// Close the dashboard after jumping to an agent or worktree.
     /// Default: true.
     pub close_on_jump: Option<bool>,
+
+    /// Custom keys for the agents and worktrees tabs: a single character to
+    /// a shell command. The command runs detached in the path of the selected
+    /// row, which is also in `$WM_WORKTREE_PATH`. A custom key replaces a
+    /// built-in key of the same character.
+    #[serde(default)]
+    pub keys: Option<std::collections::BTreeMap<char, String>>,
 }
 
 /// Arrangement of the dashboard table and preview.
@@ -3484,6 +3491,13 @@ impl Config {
                 .dashboard
                 .close_on_jump
                 .or(self.dashboard.close_on_jump),
+            keys: match (self.dashboard.keys, project.dashboard.keys) {
+                (Some(mut global), Some(project)) => {
+                    global.extend(project);
+                    Some(global)
+                }
+                (global, project) => project.or(global),
+            },
         };
 
         // Sidebar config: per-field override
@@ -4059,6 +4073,10 @@ pub const EXAMPLE_PROJECT_CONFIG: &str = r#"# workmux project configuration
 #   worktree_columns: [number, project, worktree, git, pr, mux, age, agent]
 #   sort_mode: priority
 #   close_on_jump: true
+#   # Custom keys (agents and worktrees tabs): run a shell command detached in
+#   # the selected row's path, which is also in $WM_WORKTREE_PATH.
+#   keys:
+#     e: nvim-tab.sh "$WM_WORKTREE_PATH"
 #   input_exit_key: Esc # Esc or Ctrl+<letter> (a-z)
 
 #-------------------------------------------------------------------------------
