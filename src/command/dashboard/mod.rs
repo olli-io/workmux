@@ -67,9 +67,13 @@ use self::spinner::SPINNER_FRAME_COUNT;
 use self::ui::ui;
 
 /// Name of a key in `dashboard.keys`: "x" for a character, "ctrl-x" for a
-/// character with Ctrl. Other modifiers give no name (shift is in the char).
+/// character with Ctrl, "enter" for Enter with no modifier. Other modifiers
+/// give no name (shift is in the char).
 fn custom_key_name(key: crossterm::event::KeyEvent) -> Option<String> {
     use crossterm::event::{KeyCode, KeyModifiers};
+    if key.code == KeyCode::Enter {
+        return key.modifiers.is_empty().then(|| "enter".to_string());
+    }
     let KeyCode::Char(c) = key.code else {
         return None;
     };

@@ -705,7 +705,21 @@ impl App {
         }
     }
 
+    /// Pane id of the selected agent. None on the worktrees tab.
+    fn selected_pane_id(&self) -> Option<String> {
+        match self.active_tab {
+            DashboardTab::Agents => self
+                .table_state
+                .selected()
+                .and_then(|i| self.agents.get(i))
+                .map(|agent| agent.pane_id.clone()),
+            DashboardTab::Worktrees => None,
+        }
+    }
+
     /// Run a `dashboard.keys` command detached in the selected row's path.
+    /// `$WM_PANE_ID` has the pane of the selected agent (empty on the
+    /// worktrees tab).
     pub fn run_custom_key(&mut self, command: &str) {
         let Some(path) = self.selected_path().filter(|p| p.is_dir()) else {
             self.status_message = Some((
@@ -719,6 +733,7 @@ impl App {
             .arg(command)
             .current_dir(&path)
             .env("WM_WORKTREE_PATH", &path)
+            .env("WM_PANE_ID", self.selected_pane_id().unwrap_or_default())
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
